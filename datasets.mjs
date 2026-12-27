@@ -8,7 +8,7 @@
 
 // Kinds of fake: the name shown, and the drawing used when a dataset has none of its own. Add a line here for a new kind.
 export const kinds = {
-  print: ['Printed photo', 'print'], screen: ['Screen', 'replay'], mask: ['3D mask', 'mask'],
+  print: ['Printed photo', 'print'], screen: ['Screen', 'replay'], mask: ['3D mask', 'mask'], makeup: ['Makeup', 'disguises'], cover: ['Partly covered face', 'disguises'],
   swap: ['Face swap', 'swap'], expression: ['Changed expression', 'five'], edit: ['Edited face', 'forty'], made: ['Generated face', 'forty'],
   none: ['Real faces only', 'live'],
 };
@@ -77,6 +77,11 @@ export const groups = [
         known: 'Very realistic masks, and a balance of skin tones: 25 people each with lighter, medium and darker skin.',
         care: 'It is shared as a few frames from each video, which is too short to study movement.',
         link: 'https://sites.google.com/view/face-anti-spoofing-challenge/' },
+      { id: 'siw-mv2', name: 'SiW-Mv2', year: 2022, by: 'Michigan State University', art: 'disguises', kinds: ['makeup', 'cover', 'mask', 'print', 'screen'], people: 493, peopleLabel: 'people in the real videos', real: 785, fake: 915, unit: 'videos',
+        what: 'Fourteen ways to fool a face system, from prints and replays to masks, a mannequin, makeup and paper glasses. Some copy another person. Others only hide who someone is.',
+        known: 'Fakes a model has never seen. One of its three test plans trains on 13 kinds of attack and tests on the one left out.',
+        care: 'It replaces the older SiW-M, which is no longer available for privacy reasons, so don’t compare scores between the two. Some attacks are rare: paper masks and silicone heads have only 17 videos each.',
+        link: 'https://github.com/CHELSEA234/Multi-domain-learning-FAS' },
     ] },
   { slug: 'deepfake-detection', title: 'Deepfake datasets', short: 'Deepfakes', colour: 'khaki',
     lead: 'Each one pairs real videos with versions in which software has replaced or changed the face.',
