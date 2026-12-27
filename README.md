@@ -5,6 +5,7 @@ Community website about telling real from fake: face anti-spoofing, deepfake det
 - Text and settings: `site.mjs` (research and totems), `datasets.mjs` (datasets) and `build.mjs` (home, philosophy and community pages)
 - Drawings: `art.mjs`. Design and drawing animations: `static/style.css`. Spinning top: `static/top.js`. Pause button: `static/motion.js`
 - Colours: the CINETONE poster for *Inception*. The five stripes on the landing page are the links to the main pages.
+- **Add a dataset:** copy the example at the top of `datasets.mjs` into its topic, fill it in, and build. Its card, page, filters and counts are made for you, and the build stops with a message if something is missing.
 - `npm run preview`, then open http://127.0.0.1:4174
 - `npm run build` writes the site to `docs/`. Do not edit `docs/` by hand.
 

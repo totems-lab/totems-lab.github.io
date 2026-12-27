@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { site, topics, totems } from './site.mjs';
 import { art, city, C } from './art.mjs';
-import { groups } from './datasets.mjs';
+import { groups, kinds } from './datasets.mjs';
 
 const root = import.meta.dirname, OUT = path.join(root, 'docs');
 const base = site.account ? `https://${site.account}.github.io` : '';
@@ -44,7 +44,7 @@ const pages = [
   { url: '/datasets/', title: 'Datasets', q: 'What do models learn from?', colour: 'coal' },
   { url: '/community/', title: 'Community', q: 'Come and take part.', colour: 'paper' },
 ];
-const sets = groups.map(g => ({ url: `/datasets/${g.slug}/`, title: g.title, q: g.q, colour: g.colour, cover: g.cover }));
+const sets = groups.map(g => ({ url: `/datasets/${g.slug}/`, title: g.title, colour: g.colour }));
 const morph = u => `style="view-transition-name:p${u.replace(/\W+/g, '-')}"`; // a stripe grows into the title of its page
 const stripes = (list, cls = '') => `<nav class="stripes ${cls}" aria-label="Explore">${list.map(p => `<a class="stripe ${p.colour}" href="${p.url}" ${morph(p.url)}><h2>${p.title}</h2><p>${p.q}</p>${art[p.cover](C[p.colour])}</a>`).join('')}</nav>`;
 const title = (url, h, lead) => { const p = [...pages, ...sets].find(p => p.url === url); return `<section class="title ${p?.colour ?? 'coal'}" ${p ? morph(url) : ''}><h1>${h}</h1><p class="lead">${lead}</p></section>`; };
@@ -81,25 +81,51 @@ ${title(url, t.title, t.summary)}
 <section class="band raise"><div class="two">${rest.map(s => `<div><h2>${s.heading}</h2><p>${s.text}</p></div>`).join('')}</div>${groups.some(g => g.slug === t.slug) ? `<p style="margin-top:1.5rem"><a href="/datasets/${t.slug}/">See the datasets used to study this</a></p>` : ''}</section>
 ${next(url)}`); }
 
-page('/datasets/', 'Datasets', 'The public datasets behind research on face anti-spoofing and deepfake detection, explained in plain language.', `
-${title('/datasets/', 'Datasets', 'A model learns the difference between real and fake from examples. These are the collections researchers share.')}
-${stripes(sets, 'tall')}
-<section class="band raise"><h2>Before you use one</h2>${list([
+// Datasets: a catalogue for all of them and one for each topic, and a page for each dataset. All of it is made from datasets.mjs.
+const num = n => n.toLocaleString('en-US');
+const all = groups.flatMap(g => g.items.map(d => ({ ...d, g, url: `/datasets/${d.id}/` }))).sort((a, b) => b.year - a.year || a.name.localeCompare(b.name, 'en', { numeric: true }));
+const taken = new Set(groups.map(g => g.slug));
+for (const d of all) {
+  const stop = m => { throw new Error(`datasets.mjs, ${d.name ?? d.id}: ${m}`); };
+  for (const k of ['id', 'name', 'year', 'by', 'kinds', 'what', 'known', 'care', 'link', ...(d.facts ? ['size'] : ['people', 'real', 'fake', 'unit'])]) if (d[k] === undefined || d[k].length === 0) stop(`"${k}" is missing`);
+  if (!/^[a-z0-9-]+$/.test(d.id)) stop('id may only have small letters, numbers and hyphens'); if (taken.has(d.id)) stop(`the id "${d.id}" is used twice`); taken.add(d.id);
+  for (const k of d.kinds) if (!kinds[k]) stop(`unknown kind "${k}". Known: ${Object.keys(kinds).join(', ')}`);
+  d.art ??= kinds[d.kinds[0]][1]; if (!art[d.art]) stop(`no drawing called "${d.art}" in art.mjs`);
+}
+const drawing = d => `<div class="pic" style="view-transition-name:d-${d.id}">${art[d.art](C[d.g.colour]).replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ')}</div>`;
+const label = d => d.kinds.slice(0, 2).map(k => kinds[k][0]).join(', ') + (d.kinds.length > 2 ? ` +${d.kinds.length - 2}` : '');
+const card = d => `<li class="card" data-id="${d.id}" data-name="${esc(d.name)}" data-year="${d.year}" data-kinds="${d.kinds.join(' ')}" data-search="${esc([d.name, d.id, d.by, d.year, d.g.short, ...d.kinds.map(k => kinds[k][0]), d.what].join(' '))}">${drawing(d)}<div><h3><a href="${d.url}">${esc(d.name)}</a></h3><p>${label(d)}</p><p>${d.year} · ${d.size ?? `${num(d.real + d.fake)} ${d.unit}`}</p></div></li>`;
+const tips = `<section class="band raise"><h2>Before you use one</h2>${list([
   ['Learn on one, test on another', 'A model can memorise the look of one dataset. Testing on a different one shows whether it really learned.'],
   ['Keep people apart', 'The same person should never be in both the training and the test part.'],
   ['Read the licence', 'Most need a request or a signed agreement, and many allow research use only. Never pass the files on.'],
   ['Remember who is in it', 'These are real people’s faces. Show them only where the licence allows it.'],
-])}</section>${next('/datasets/')}`);
+])}</section>`;
+function catalogue(url, h, lead, items) {
+  const used = Object.keys(kinds).filter(k => items.some(d => d.kinds.includes(k)));
+  page(url, h, `${lead} ${items.length} datasets explained in plain language.`, `
+${title(url, h, lead)}
+<section class="catalogue" aria-label="Catalogue"><div class="tools"><nav class="topics" aria-label="Topic">${[['/datasets/', 'All', all.length], ...groups.map(g => [`/datasets/${g.slug}/`, g.short, g.items.length])].map(([u, t, n]) => `<a href="${u}"${u === url ? ' aria-current="page"' : ''}>${t} <span>${n}</span></a>`).join('')}</nav>
+<form role="search" hidden><input type="search" name="q" placeholder="Search datasets" aria-label="Search datasets" autocomplete="off"><select name="kind" aria-label="Kind of fake"><option value="">Every kind</option>${used.map(k => `<option value="${k}">${kinds[k][0]}</option>`).join('')}</select><select name="sort" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">A to Z</option></select></form></div>
+<ul class="cards">${items.map(card).join('')}</ul>
+<div class="none" hidden><h2>Nothing matches</h2><p>Try a shorter word or another kind.</p><button type="button">Clear search</button></div>
+<div class="foot"><p class="count" role="status" hidden></p><div class="pager" hidden><button type="button">Previous</button><span></span><button type="button">Next</button></div></div></section>
+${tips}${next('/datasets/')}<script src="/catalogue.js" type="module"></script>`);
+}
+catalogue('/datasets/', 'Datasets', 'A model learns the difference between real and fake from examples. These are the collections researchers share.', all);
+for (const g of groups) catalogue(`/datasets/${g.slug}/`, g.title, g.lead, all.filter(d => d.g === g));
 
-const num = n => n.toLocaleString('en-US');
-groups.forEach((g, i) => { const url = `/datasets/${g.slug}/`;
-  page(url, g.title, `${g.lead} ${g.items.map(d => d.name).join(', ')}.`, `
-${title(url, g.title, g.lead)}
-<section class="picker" style="--sel:${C[g.colour]};--cols:${g.items.length > 7 ? Math.ceil(g.items.length / 2) : g.items.length}"><div class="tabs" role="tablist" aria-label="${g.title}">${g.items.map(d => `<a role="tab" id="tab-${d.id}" href="#${d.id}" aria-controls="${d.id}">${d.name}</a>`).join('')}</div>
-<div class="panels">${g.items.map(d => { const facts = d.facts ?? [[num(d.people), d.peopleLabel ?? 'people'], [num(d.real), `real ${d.unit}`], [num(d.fake), `fake ${d.unit}`]];
-  return `<article class="set" id="${d.id}" role="tabpanel" aria-labelledby="tab-${d.id}"><div>${art[d.art](C[g.colour]).replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ')}${d.real ? `<div class="ratio" aria-hidden="true"><i style="width:${(100 * d.real / (d.real + d.fake)).toFixed(2)}%"></i></div><p class="share"><span>Real ${Math.round(100 * d.real / (d.real + d.fake))}%</span><span>Fake ${Math.round(100 * d.fake / (d.real + d.fake))}%</span></p>` : ''}</div>
-<div class="about"><div class="head"><h2>${d.name}</h2><p class="by">${d.year}, ${d.by}</p><p>${d.what}</p><dl class="facts">${facts.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl></div><div class="notes"><div><h3>Known for</h3><p>${d.known}</p></div><div><h3>Keep in mind</h3><p>${d.care}</p></div></div><a class="button" href="${d.link}">Official page</a></div></article>`; }).join('')}</div></section>
-${next(url, sets[i + 1] ?? pages.at(-1))}<script src="/picker.js" type="module"></script>`); });
+for (const d of all) {
+  const mates = all.filter(x => x.g === d.g), i = mates.indexOf(d), to = mates[i + 1];
+  const near = mates.filter(x => x !== d).map(x => [x.kinds.filter(k => d.kinds.includes(k)).length * 100 - Math.abs(x.year - d.year), x]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(x => x[1]);
+  const facts = d.facts ?? [[num(d.people), d.peopleLabel ?? 'people'], [num(d.real), `real ${d.unit}`], [num(d.fake), `fake ${d.unit}`]], share = n => 100 * n / (d.real + d.fake);
+  page(d.url, d.name, d.what, `
+<nav class="crumbs ${d.g.colour}" aria-label="You are here"><a href="/datasets/">Datasets</a><a href="/datasets/${d.g.slug}/">${d.g.short}</a></nav>
+<article class="set" style="--sel:${C[d.g.colour]}"><div>${drawing(d)}${d.real ? `<div class="ratio" aria-hidden="true"><i style="width:${share(d.real).toFixed(2)}%"></i></div><p class="share"><span>Real ${Math.round(share(d.real))}%</span><span>Fake ${Math.round(share(d.fake))}%</span></p>` : ''}</div>
+<div class="about"><div class="head"><h1>${esc(d.name)}</h1><p class="by">${d.year}, ${d.by}</p><p>${d.what}</p><dl class="facts">${facts.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl></div><div class="notes"><div><h2>What’s inside</h2><p>${d.kinds.map(k => kinds[k][0]).join(', ')}</p></div><div><h2>Known for</h2><p>${d.known}</p></div><div><h2>Keep in mind</h2><p>${d.care}</p></div></div><a class="button" href="${d.link}">Official page</a></div></article>
+${near.length ? `<section class="band raise"><h2>Similar datasets</h2><ul class="cards">${near.map(card).join('')}</ul></section>` : ''}
+${next(d.url, to ? { url: to.url, title: to.name, q: label(to), colour: d.g.colour } : { url: '/datasets/', title: 'All datasets', q: 'Back to the catalogue.', colour: d.g.colour })}`);
+}
 
 page('/totems/', 'Totems', 'The kinds of model used to tell real from fake, what each one reads, and where each one fails.', `
 ${title('/totems/', 'Totems', 'Our totems are models. Each kind notices something different, and each has a blind spot.')}
