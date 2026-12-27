@@ -1,6 +1,6 @@
 // All page text and settings live here.
 export const site = {
-  name: 'Totem Lab',
+  name: 'Totems Lab',
   // The GitHub account that hosts the site.
   // It sets the public address (https://<account>.github.io) and turns on the GitHub links and the sitemap.
   account: 'totems-lab',

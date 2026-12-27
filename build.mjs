@@ -88,8 +88,8 @@ ${title('/totems/', 'Totems', 'Our totems are models. Each kind notices somethin
   ['When does it fail?', 'Known weak points, stated by its authors.'],
 ])}</section>${next('/totems/')}`);
 
-page('/community/', 'Community', 'Who Totem Lab is for and how to take part.', `
-${title('/community/', 'Community', 'Totem Lab is just starting. It is open to students, researchers and engineers who care about telling real from fake.')}
+page('/community/', 'Community', 'Who Totems Lab is for and how to take part.', `
+${title('/community/', 'Community', 'Totems Lab is just starting. It is open to students, researchers and engineers who care about telling real from fake.')}
 <section class="band two mid"><div><h2>Say hello</h2><p class="lead" style="margin-bottom:1.25rem">${github ? 'Start on GitHub: open an issue to introduce yourself or suggest an idea.' : `For now, the way in is a message to the founder, ${site.founder.name}.`}</p><a class="button" href="${github ? `${github}/${site.account}.github.io/issues` : site.founder.contact}">${github ? 'Introduce yourself on GitHub' : `Message ${site.founder.name.split(' ')[0]} on LinkedIn`}</a></div><div class="cells" style="max-width:20rem;width:100%;margin:0 auto">${art.team(C.night, C.mist)}</div></section>
 <section class="band raise"><h2>What you can bring</h2>${list([
   ['A totem', 'A model or method, with its test results and its weak points.'],

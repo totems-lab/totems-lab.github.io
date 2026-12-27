@@ -1,4 +1,4 @@
-# Totem Lab
+# Totems Lab
 
 Community website about telling real from fake: face anti-spoofing, deepfake detection and document forgery.
 
