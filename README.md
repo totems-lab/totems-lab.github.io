@@ -10,3 +10,5 @@ Community website about telling real from fake: face anti-spoofing, deepfake det
 - `npm run build` writes the site to `docs/`. Do not edit `docs/` by hand.
 
 Hosting: https://totems-lab.github.io, GitHub Pages, repository `totems-lab/totems-lab.github.io`, branch `main`, folder `/docs`. The address comes from `account` in `site.mjs`.
+
+Search engines: the build also writes `sitemap.xml`, `robots.txt` and a description of each page and dataset for search engines. Keep `static/google*.html`, which proves site ownership to Google Search Console. `static/preview.png` is the picture shown when a link is shared.

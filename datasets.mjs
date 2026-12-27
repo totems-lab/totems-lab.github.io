@@ -3,7 +3,7 @@
 // To add one, copy this into the items of its topic and fill it in. The catalogue, its filters and the dataset's page are made from it.
 //   { id: 'short-name', name: 'Name', year: 2025, by: 'Who made it', kinds: ['print', 'screen'], people: 50, real: 200, fake: 1000, unit: 'videos',
 //     what: 'What is in it.', known: 'What it is known for.', care: 'What to keep in mind.', link: 'https://official.page/' },
-// Optional: art (a drawing in art.mjs; without it, one is picked from the first kind), peopleLabel (when the first number does not count people).
+// Optional: noun (for the title in search results, when it is not simply a dataset of its topic), art (a drawing in art.mjs; without it, one is picked from the first kind), peopleLabel (when the first number does not count people).
 // If the real and fake counts are unknown, use facts: [['40', 'ways of faking'], ...] and size: '100,000+ clips' in place of people, real, fake and unit.
 
 // Kinds of fake: the name shown, and the drawing used when a dataset has none of its own. Add a line here for a new kind.
@@ -52,7 +52,7 @@ export const groups = [
         known: 'Its four test plans, which check a model on lighting, attack devices and phones it has not seen in training.',
         care: 'It covers prints and replays only. There are no masks.',
         link: 'https://sites.google.com/site/oulunpudatabase/' },
-      { id: 'ubfc-rppg', name: 'UBFC-rPPG', year: 2017, by: 'Université Bourgogne Franche-Comté', art: 'pulse', kinds: ['none'], size: '50 videos', facts: [['42', 'people in the main part'], ['50', 'real videos'], ['0', 'fake videos']],
+      { id: 'ubfc-rppg', name: 'UBFC-rPPG', noun: 'dataset of faces with measured pulse', year: 2017, by: 'Université Bourgogne Franche-Comté', art: 'pulse', kinds: ['none'], size: '50 videos', facts: [['42', 'people in the main part'], ['50', 'real videos'], ['0', 'fake videos']],
         what: 'Not a spoofing dataset. It has only real faces, filmed by webcam while a finger sensor measured each person’s pulse.',
         known: 'Teaching a model to read a pulse from tiny colour changes in skin. A mask or a printed photo shouldn’t have one.',
         care: 'With no fakes in it, it can train a pulse reader but can’t test a spoofing detector. Its notes also list people whose faces must not be published.',
