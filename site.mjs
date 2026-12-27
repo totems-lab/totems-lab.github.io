@@ -5,7 +5,7 @@ export const site = {
   // It sets the public address (https://<account>.github.io) and turns on the GitHub links and the sitemap.
   account: 'totems-lab',
   tagline: 'An open research community for telling real from fake, in faces and in documents.',
-  founder: { name: 'Haswin Pratama', url: 'https://haswinpratama.github.io', contact: 'https://www.linkedin.com/in/haswinpratama' },
+  founder: { name: 'Haswin Pratama', url: 'https://haswinpratama.github.io', email: 'haswinpratama21@gmail.com' },
 };
 
 // A figure is a list of cells: [drawing from art.mjs, title, caption, 'real' | 'fake' | '']

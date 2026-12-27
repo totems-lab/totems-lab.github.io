@@ -152,7 +152,7 @@ ${title('/totems/', 'Totems', 'Our totems are models. Each kind notices somethin
 
 page('/community/', 'Community', 'Who Totems Lab is for and how to take part.', `
 ${title('/community/', 'Community', 'Totems Lab is just starting. It is open to students, researchers and engineers who care about telling real from fake.')}
-<section class="band two mid"><div><h2>Say hello</h2><p class="lead" style="margin-bottom:1.25rem">${github ? 'Start on GitHub: open an issue to introduce yourself or suggest an idea.' : `For now, the way in is a message to the founder, ${site.founder.name}.`}</p><a class="button" href="${github ? `${github}/${site.account}.github.io/issues` : site.founder.contact}">${github ? 'Introduce yourself on GitHub' : `Message ${site.founder.name.split(' ')[0]} on LinkedIn`}</a></div><div class="cells" style="max-width:20rem;width:100%;margin:0 auto">${art.team(C.night, C.mist)}</div></section>
+<section class="band two mid"><div><h2>Say hello</h2><p class="lead" style="margin-bottom:1.25rem">Send an email to introduce yourself, suggest an idea or ask a question.</p><a class="button" href="mailto:${site.founder.email}?subject=${encodeURIComponent(`Hello ${site.name}`)}">Say hello by email</a><p style="margin-top:1rem;color:var(--soft)">Or write to ${site.founder.email}</p></div><div class="cells" style="max-width:20rem;width:100%;margin:0 auto">${art.team(C.night, C.mist)}</div></section>
 <section class="band raise"><h2>What you can bring</h2>${list([
   ['A totem', 'A model or method, with its test results and its weak points.'],
   ['A dream', 'A public dataset, or a new kind of fake to test our models against.'],
