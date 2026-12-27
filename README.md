@@ -1,0 +1,11 @@
+# Totem Lab
+
+Community website about telling real from fake: face anti-spoofing, deepfake detection and document forgery.
+
+- Text and settings: `site.mjs` (research and totems) and `build.mjs` (home, philosophy and community pages)
+- Drawings: `art.mjs`. Design and drawing animations: `static/style.css`. Spinning top: `static/top.js`. Pause button: `static/motion.js`
+- Colours: the CINETONE poster for *Inception*. The five stripes on the landing page are the links to the main pages.
+- `npm run preview`, then open http://127.0.0.1:4174
+- `npm run build` writes the site to `docs/`. Do not edit `docs/` by hand.
+
+Hosting: https://totems-lab.github.io, GitHub Pages, repository `totems-lab/totems-lab.github.io`, branch `main`, folder `/docs`. The address comes from `account` in `site.mjs`.
