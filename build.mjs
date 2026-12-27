@@ -40,15 +40,18 @@ ${base ? `<meta property="og:url" content="${base}${url}"><link rel="canonical" 
 const pages = [
   { url: '/philosophy/', title: 'Philosophy', q: 'Why a spinning top?', colour: 'coal', cover: 'totem' },
   ...topics.map(t => ({ url: `/research/${t.slug}/`, title: t.title, q: t.question, colour: t.colour, cover: t.cover })),
+  { url: '/datasets/', title: 'Datasets', q: 'What do models learn from?', colour: 'coal', pic: 'phones' },
   { url: '/totems/', title: 'Totems', q: 'Which models can tell?', colour: 'mist', cover: 'eye' },
-  { url: '/datasets/', title: 'Datasets', q: 'What do models learn from?', colour: 'coal' },
-  { url: '/community/', title: 'Community', q: 'Come and take part.', colour: 'paper' },
+  { url: '/community/', title: 'Community', q: 'Come and take part.', colour: 'paper', pic: 'team' },
 ];
 const sets = groups.map(g => ({ url: `/datasets/${g.slug}/`, title: g.title, colour: g.colour }));
 const morph = u => `style="view-transition-name:p${u.replace(/\W+/g, '-')}"`; // a stripe grows into the title of its page
 const stripes = (list, cls = '') => `<nav class="stripes ${cls}" aria-label="Explore">${list.map(p => `<a class="stripe ${p.colour}" href="${p.url}" ${morph(p.url)}><h2>${p.title}</h2><p>${p.q}</p>${art[p.cover](C[p.colour])}</a>`).join('')}</nav>`;
 const title = (url, h, lead) => { const p = [...pages, ...sets].find(p => p.url === url); return `<section class="title ${p?.colour ?? 'coal'}" ${p ? morph(url) : ''}><h1>${h}</h1><p class="lead">${lead}</p></section>`; };
-const next = (url, to) => { const p = to ?? pages[(pages.findIndex(p => p.url === url) + 1) % pages.length]; return `<a class="next ${p.colour}" href="${p.url}"><strong>Next: ${p.title}</strong><span>${p.q}</span></a>`; };
+// Previous on the left, Next on the right. The first and last pages lead to the home page.
+const home = { url: '/', title: 'Home', colour: 'coal', pic: 'dream' };
+const step = (p, way) => `<a class="${way} ${p.colour}" href="${p.url}" rel="${way}">${art[p.pic ?? p.cover](C[p.colour]).replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ')}<span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${way === 'prev' ? 'M20 12H4M11 5L4 12L11 19' : 'M4 12H20M13 5L20 12L13 19'}"/></svg></span><span class="where"><small>${way === 'prev' ? 'Previous' : 'Next'}</small><strong>${p.title}</strong></span></a>`;
+const steps = (url, prev, next) => { const i = pages.findIndex(p => p.url === url); return `<nav class="steps" aria-label="Previous and next page">${step(prev ?? pages[i - 1] ?? home, 'prev')}${step(next ?? pages[i + 1] ?? home, 'next')}</nav>`; };
 const canvas = label => `<div class="stage"><canvas class="top" role="img" aria-label="${label}"></canvas></div>`;
 const buttons = `<div class="switch"><button type="button" data-mode="dream" aria-pressed="true">In a dream</button><button type="button" data-mode="real" aria-pressed="false">In reality</button><p role="status">Still spinning. This is a dream.</p></div>`;
 const list = items => `<ol class="cells">${items.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>`;
@@ -68,7 +71,7 @@ ${title('/philosophy/', 'Why a totem?', 'A good dream feels real while you are i
   ['team', 'paper', 'The team is the community', 'Everyone working out which side of the dream they are on.'],
 ].map(([a, c, h, p]) => `<li>${art[a](C[c])}<h3>${h}</h3><p>${p}</p></li>`).join('')}</ul></section>
 <section class="band two"><div><h2>Where we differ from the film</h2><p>A totem in the film works because it is secret. Research works the other way round: a detector that is only safe while nobody knows how it works isn’t safe for long. Our totems are meant to be shared, broken and made better.</p></div><div><h2>The top that never quite falls</h2><p>The film cuts away before we learn whether the top falls. Models leave us in a similar place. They give a score, not a certainty, and an honest one says how often it is wrong.</p></div></section>
-${next('/philosophy/')}<script src="/top.js" type="module"></script>`);
+${steps('/philosophy/')}<script src="/top.js" type="module"></script>`);
 
 page('/research/', 'Research', 'Research areas: face anti-spoofing, deepfake detection and document forgery.', `
 <section class="title coal"><h1>Research</h1><p class="lead">Three kinds of fake, one question: what does the real thing have that the copy can’t reproduce?</p></section>
@@ -79,7 +82,7 @@ for (const t of topics) { const url = `/research/${t.slug}/`, [first, ...rest] =
 ${title(url, t.title, t.summary)}
 <section class="band"><h2>${first.heading}</h2><p style="margin-bottom:1.5rem;color:var(--soft)">${first.text}</p><ul class="cells">${first.cells.map(([a, h, c, k]) => `<li>${art[a](k === 'real' ? C[t.colour] : C.coal)}<span class="tag ${k}">${k === 'real' ? 'Real' : 'Fake'}</span><h3>${h}</h3><p>${c}</p></li>`).join('')}</ul></section>
 <section class="band raise"><div class="two">${rest.map(s => `<div><h2>${s.heading}</h2><p>${s.text}</p></div>`).join('')}</div>${groups.some(g => g.slug === t.slug) ? `<p style="margin-top:1.5rem"><a href="/datasets/${t.slug}/">See the datasets used to study this</a></p>` : ''}</section>
-${next(url)}`); }
+${steps(url)}`); }
 
 // Datasets: a catalogue for all of them and one for each topic, and a page for each dataset. All of it is made from datasets.mjs.
 const num = n => n.toLocaleString('en-US');
@@ -110,13 +113,14 @@ ${title(url, h, lead)}
 <ul class="cards">${items.map(card).join('')}</ul>
 <div class="none" hidden><h2>Nothing matches</h2><p>Try a shorter word or another kind.</p><button type="button">Clear search</button></div>
 <div class="foot"><p class="count" role="status" hidden></p><div class="pager" hidden><button type="button">Previous</button><span></span><button type="button">Next</button></div></div></section>
-${tips}${next('/datasets/')}<script src="/catalogue.js" type="module"></script>`);
+${tips}${steps('/datasets/')}<script src="/catalogue.js" type="module"></script>`);
 }
 catalogue('/datasets/', 'Datasets', 'A model learns the difference between real and fake from examples. These are the collections researchers share.', all);
 for (const g of groups) catalogue(`/datasets/${g.slug}/`, g.title, g.lead, all.filter(d => d.g === g));
 
 for (const d of all) {
-  const mates = all.filter(x => x.g === d.g), i = mates.indexOf(d), to = mates[i + 1];
+  const mates = all.filter(x => x.g === d.g), i = mates.indexOf(d);
+  const beside = x => x ? { url: x.url, title: esc(x.name), colour: d.g.colour, pic: x.art } : { url: `/datasets/${d.g.slug}/`, title: `All ${d.g.items.length} datasets`, colour: 'coal', pic: 'phones' };
   const near = mates.filter(x => x !== d).map(x => [x.kinds.filter(k => d.kinds.includes(k)).length * 100 - Math.abs(x.year - d.year), x]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(x => x[1]);
   const facts = d.facts ?? [[num(d.people), d.peopleLabel ?? 'people'], [num(d.real), `real ${d.unit}`], [num(d.fake), `fake ${d.unit}`]], share = n => 100 * n / (d.real + d.fake);
   page(d.url, d.name, d.what, `
@@ -124,7 +128,7 @@ for (const d of all) {
 <article class="set" style="--sel:${C[d.g.colour]}"><div>${drawing(d)}${d.real ? `<div class="ratio" aria-hidden="true"><i style="width:${share(d.real).toFixed(2)}%"></i></div><p class="share"><span>Real ${Math.round(share(d.real))}%</span><span>Fake ${Math.round(share(d.fake))}%</span></p>` : ''}</div>
 <div class="about"><div class="head"><h1>${esc(d.name)}</h1><p class="by">${d.year}, ${d.by}</p><p>${d.what}</p><dl class="facts">${facts.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl></div><div class="notes"><div><h2>What’s inside</h2><p>${d.kinds.map(k => kinds[k][0]).join(', ')}</p></div><div><h2>Known for</h2><p>${d.known}</p></div><div><h2>Keep in mind</h2><p>${d.care}</p></div></div><a class="button" href="${d.link}">Official page</a></div></article>
 ${near.length ? `<section class="band raise"><h2>Similar datasets</h2><ul class="cards">${near.map(card).join('')}</ul></section>` : ''}
-${next(d.url, to ? { url: to.url, title: to.name, q: label(to), colour: d.g.colour } : { url: '/datasets/', title: 'All datasets', q: 'Back to the catalogue.', colour: d.g.colour })}`);
+${steps(d.url, beside(mates[i - 1]), beside(mates[i + 1]))}`);
 }
 
 page('/totems/', 'Totems', 'The kinds of model used to tell real from fake, what each one reads, and where each one fails.', `
@@ -135,7 +139,7 @@ ${title('/totems/', 'Totems', 'Our totems are models. Each kind notices somethin
   ['Was it tested somewhere new?', 'Results on data from a different source than the training data.'],
   ['How often is it wrong?', 'Fakes it accepts and real cases it rejects. For presentation attacks, ISO/IEC 30107-3 calls these APCER and BPCER.'],
   ['When does it fail?', 'Known weak points, stated by its authors.'],
-])}</section>${next('/totems/')}`);
+])}</section>${steps('/totems/')}`);
 
 page('/community/', 'Community', 'Who Totems Lab is for and how to take part.', `
 ${title('/community/', 'Community', 'Totems Lab is just starting. It is open to students, researchers and engineers who care about telling real from fake.')}
@@ -151,7 +155,7 @@ ${title('/community/', 'Community', 'Totems Lab is just starting. It is open to 
   ['Detect, don’t deceive', 'We study fakes to stop them, never to help fool a person or a system.'],
   ['Show the failures', 'Report where a method breaks as clearly as where it works.'],
   ['Give credit', 'Cite the people, papers and data you build on, and respect their licences.'],
-])}</section>${next('/community/')}`);
+])}</section>${steps('/community/')}`);
 
 page('/404.html', 'Page not found', 'Page not found.', `<section class="title coal"><h1>This page was a dream</h1><p class="lead">There is nothing at this address. <a href="/">Wake up on the home page</a>.</p></section>`);
 
