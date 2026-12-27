@@ -2,7 +2,7 @@
 
 Community website about telling real from fake: face anti-spoofing, deepfake detection and document forgery.
 
-- Text and settings: `site.mjs` (research and totems) and `build.mjs` (home, philosophy and community pages)
+- Text and settings: `site.mjs` (research and totems), `datasets.mjs` (datasets) and `build.mjs` (home, philosophy and community pages)
 - Drawings: `art.mjs`. Design and drawing animations: `static/style.css`. Spinning top: `static/top.js`. Pause button: `static/motion.js`
 - Colours: the CINETONE poster for *Inception*. The five stripes on the landing page are the links to the main pages.
 - `npm run preview`, then open http://127.0.0.1:4174

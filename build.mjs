@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { site, topics, totems } from './site.mjs';
 import { art, city, C } from './art.mjs';
+import { groups } from './datasets.mjs';
 
 const root = import.meta.dirname, OUT = path.join(root, 'docs');
 const base = site.account ? `https://${site.account}.github.io` : '';
@@ -16,7 +17,7 @@ fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 function page(url, title, description, main) {
   if (!url.endsWith('.html')) urls.push(url);
   const full = title ? `${title} | ${site.name}` : `${site.name} | Telling real from fake`;
-  const nav = [['/philosophy/', 'Philosophy'], ['/research/', 'Research'], ['/totems/', 'Totems'], ['/community/', 'Community']];
+  const nav = [['/philosophy/', 'Philosophy'], ['/research/', 'Research'], ['/datasets/', 'Datasets'], ['/totems/', 'Totems'], ['/community/', 'Community']];
   const file = url.endsWith('.html') ? path.join(OUT, url) : path.join(OUT, url, 'index.html');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `<!doctype html>
@@ -40,12 +41,14 @@ const pages = [
   { url: '/philosophy/', title: 'Philosophy', q: 'Why a spinning top?', colour: 'coal', cover: 'totem' },
   ...topics.map(t => ({ url: `/research/${t.slug}/`, title: t.title, q: t.question, colour: t.colour, cover: t.cover })),
   { url: '/totems/', title: 'Totems', q: 'Which models can tell?', colour: 'mist', cover: 'eye' },
+  { url: '/datasets/', title: 'Datasets', q: 'What do models learn from?', colour: 'coal' },
   { url: '/community/', title: 'Community', q: 'Come and take part.', colour: 'paper' },
 ];
+const sets = groups.map(g => ({ url: `/datasets/${g.slug}/`, title: g.title, q: g.q, colour: g.colour, cover: g.cover }));
 const morph = u => `style="view-transition-name:p${u.replace(/\W+/g, '-')}"`; // a stripe grows into the title of its page
 const stripes = (list, cls = '') => `<nav class="stripes ${cls}" aria-label="Explore">${list.map(p => `<a class="stripe ${p.colour}" href="${p.url}" ${morph(p.url)}><h2>${p.title}</h2><p>${p.q}</p>${art[p.cover](C[p.colour])}</a>`).join('')}</nav>`;
-const title = (url, h, lead) => { const p = pages.find(p => p.url === url); return `<section class="title ${p?.colour ?? 'coal'}" ${p ? morph(url) : ''}><h1>${h}</h1><p class="lead">${lead}</p></section>`; };
-const next = url => { const p = pages[(pages.findIndex(p => p.url === url) + 1) % pages.length]; return `<a class="next ${p.colour}" href="${p.url}"><strong>Next: ${p.title}</strong><span>${p.q}</span></a>`; };
+const title = (url, h, lead) => { const p = [...pages, ...sets].find(p => p.url === url); return `<section class="title ${p?.colour ?? 'coal'}" ${p ? morph(url) : ''}><h1>${h}</h1><p class="lead">${lead}</p></section>`; };
+const next = (url, to) => { const p = to ?? pages[(pages.findIndex(p => p.url === url) + 1) % pages.length]; return `<a class="next ${p.colour}" href="${p.url}"><strong>Next: ${p.title}</strong><span>${p.q}</span></a>`; };
 const canvas = label => `<div class="stage"><canvas class="top" role="img" aria-label="${label}"></canvas></div>`;
 const buttons = `<div class="switch"><button type="button" data-mode="dream" aria-pressed="true">In a dream</button><button type="button" data-mode="real" aria-pressed="false">In reality</button><p role="status">Still spinning. This is a dream.</p></div>`;
 const list = items => `<ol class="cells">${items.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>`;
@@ -75,8 +78,28 @@ for (const t of topics) { const url = `/research/${t.slug}/`, [first, ...rest] =
   page(url, t.title, t.summary, `
 ${title(url, t.title, t.summary)}
 <section class="band"><h2>${first.heading}</h2><p style="margin-bottom:1.5rem;color:var(--soft)">${first.text}</p><ul class="cells">${first.cells.map(([a, h, c, k]) => `<li>${art[a](k === 'real' ? C[t.colour] : C.coal)}<span class="tag ${k}">${k === 'real' ? 'Real' : 'Fake'}</span><h3>${h}</h3><p>${c}</p></li>`).join('')}</ul></section>
-<section class="band raise"><div class="two">${rest.map(s => `<div><h2>${s.heading}</h2><p>${s.text}</p></div>`).join('')}</div></section>
+<section class="band raise"><div class="two">${rest.map(s => `<div><h2>${s.heading}</h2><p>${s.text}</p></div>`).join('')}</div>${groups.some(g => g.slug === t.slug) ? `<p style="margin-top:1.5rem"><a href="/datasets/${t.slug}/">See the datasets used to study this</a></p>` : ''}</section>
 ${next(url)}`); }
+
+page('/datasets/', 'Datasets', 'The public datasets behind research on face anti-spoofing and deepfake detection, explained in plain language.', `
+${title('/datasets/', 'Datasets', 'A model learns the difference between real and fake from examples. These are the collections researchers share.')}
+${stripes(sets, 'tall')}
+<section class="band raise"><h2>Before you use one</h2>${list([
+  ['Learn on one, test on another', 'A model can memorise the look of one dataset. Testing on a different one shows whether it really learned.'],
+  ['Keep people apart', 'The same person should never be in both the training and the test part.'],
+  ['Read the licence', 'Most need a request or a signed agreement, and many allow research use only. Never pass the files on.'],
+  ['Remember who is in it', 'These are real people’s faces. Show them only where the licence allows it.'],
+])}</section>${next('/datasets/')}`);
+
+const num = n => n.toLocaleString('en-US');
+groups.forEach((g, i) => { const url = `/datasets/${g.slug}/`;
+  page(url, g.title, `${g.lead} ${g.items.map(d => d.name).join(', ')}.`, `
+${title(url, g.title, g.lead)}
+<section class="picker" style="--sel:${C[g.colour]}"><div class="tabs" role="tablist" aria-label="${g.title}" aria-orientation="vertical">${g.items.map(d => `<a role="tab" id="tab-${d.id}" href="#${d.id}" aria-controls="${d.id}">${d.name}<span>${d.year}</span></a>`).join('')}</div>
+<div class="panels">${g.items.map(d => { const facts = d.facts ?? [[num(d.people), d.peopleLabel ?? 'people'], [num(d.real), `real ${d.unit}`], [num(d.fake), `fake ${d.unit}`]];
+  return `<article class="set" id="${d.id}" role="tabpanel" aria-labelledby="tab-${d.id}"><div>${art[d.art](C[g.colour])}${d.real ? `<div class="ratio" aria-hidden="true"><i style="width:${(100 * d.real / (d.real + d.fake)).toFixed(2)}%"></i></div><p class="share"><span>Real ${Math.round(100 * d.real / (d.real + d.fake))}%</span><span>Fake ${Math.round(100 * d.fake / (d.real + d.fake))}%</span></p>` : ''}</div>
+<div><h2>${d.name}</h2><p class="by">${d.year}, ${d.by}</p><p>${d.what}</p><dl class="facts">${facts.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl><h3>Known for</h3><p>${d.known}</p><h3>Keep in mind</h3><p>${d.care}</p><a class="button" href="${d.link}">Official page</a></div></article>`; }).join('')}</div></section>
+${next(url, sets[i + 1] ?? pages.at(-1))}<script src="/picker.js" type="module"></script>`); });
 
 page('/totems/', 'Totems', 'The kinds of model used to tell real from fake, what each one reads, and where each one fails.', `
 ${title('/totems/', 'Totems', 'Our totems are models. Each kind notices something different, and each has a blind spot.')}
@@ -111,6 +134,6 @@ if (base) {
   fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`);
 }
 // Every internal link must lead to a page or file that exists.
-for (const f of fs.readdirSync(OUT, { recursive: true }).filter(f => f.endsWith('.html'))) for (const [, h] of fs.readFileSync(path.join(OUT, f), 'utf8').matchAll(/(?:href|src)="(\/[^"#]*)"/g))
+for (const f of fs.readdirSync(OUT, { recursive: true }).filter(f => f.endsWith('.html'))) for (const [, h] of fs.readFileSync(path.join(OUT, f), 'utf8').matchAll(/(?:href|src)="(\/[^"#]*)["#]/g))
   if (!fs.existsSync(path.join(OUT, h.endsWith('/') ? `${h}index.html` : h))) throw new Error(`${f}: broken link ${h}`);
 console.log(`Built ${urls.length} pages. Address: ${base || 'not set (site.account in site.mjs)'}`);
