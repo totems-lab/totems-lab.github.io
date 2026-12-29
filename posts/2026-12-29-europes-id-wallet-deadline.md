@@ -58,7 +58,7 @@ When someone says a document has been "verified", ask what was checked. A pictur
 
 ## Sources
 
-- European Union, [Regulation (EU) 2024/1183 on a European Digital Identity Framework](https://eur-lex.europa.eu/eli/reg/2024/1183/oj), April 2024. See Articles 5a and 5f, recitals 73 and 135, and Annex V.
+- European Union, [Regulation (EU) 2024/1183 on a European Digital Identity Framework](https://eur-lex.europa.eu/eli/reg/2024/1183/oj), April 2024. See Articles 5a and 5f, recitals 28 and 59, and Annex V.
 - European Commission, eIDAS Dashboard: [certified wallets](https://eidas.ec.europa.eu/efda/wallet) and [candidate wallets](https://eidas.ec.europa.eu/efda/wallet-candidate), read on 29 December 2026.
 - European Commission, [European Digital Identity Regulation](https://digital-strategy.ec.europa.eu/en/policies/eudi-regulation), updated 21 December 2026.
 - Zota, heise online, [40C3: Why EU countries missed the EUDI Wallet deadline](https://www.heise.de/en/news/40C3-Why-EU-countries-missed-the-EUDI-Wallet-deadline-11572296.html), 28 December 2026.
