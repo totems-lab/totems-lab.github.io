@@ -1,5 +1,5 @@
-// Search, filter, sort and page through the dataset cards. Without this script, every card is listed.
-const box = document.querySelector('.catalogue'), grid = box.querySelector('.cards'), cards = [...grid.children], SIZE = 8;
+// Search, filter, sort and page through the cards of datasets or blog posts. Without this script, every card is listed.
+const box = document.querySelector('.catalogue'), grid = box.querySelector('.cards'), cards = [...grid.children], SIZE = 8, noun = box.dataset.noun ?? 'dataset';
 const form = box.querySelector('form'), { q, kind, sort } = form.elements, [prev, next] = box.querySelectorAll('.pager button');
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const text = new Map(cards.map(c => [c, plain(c.dataset.search)])), year = c => +c.dataset.year, name = c => c.dataset.name;
@@ -13,7 +13,7 @@ function draw() {
   const pages = Math.max(1, Math.ceil(found.length / SIZE)); page = Math.min(Math.max(1, page), pages);
   const shown = found.slice((page - 1) * SIZE, page * SIZE);
   cards.forEach(c => { c.hidden = !shown.includes(c); }); grid.append(...found);
-  box.querySelector('.count').textContent = found.length === 1 ? '1 dataset' : `${found.length} datasets`;
+  box.querySelector('.count').textContent = `${found.length} ${noun}${found.length === 1 ? '' : 's'}`;
   box.querySelector('.none').hidden = found.length > 0;
   box.querySelector('.pager').hidden = pages === 1;
   box.querySelector('.pager span').textContent = `Page ${page} of ${pages}`; prev.disabled = page === 1; next.disabled = page === pages;

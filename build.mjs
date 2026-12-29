@@ -3,31 +3,33 @@ import path from 'node:path';
 import { site, topics, totems } from './site.mjs';
 import { art, city, C } from './art.mjs';
 import { groups, kinds } from './datasets.mjs';
+import { readPosts, kindsOfPost } from './blog.mjs';
 
 const root = import.meta.dirname, OUT = path.join(root, 'docs');
 const base = site.account ? `https://${site.account}.github.io` : '';
 const github = site.account ? `https://github.com/${site.account}` : '';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const urls = [];
+const posts = readPosts(path.join(root, 'posts'), art, C, new Set(groups.flatMap(g => g.items.map(d => d.id))));
 
 fs.rmSync(OUT, { recursive: true, force: true }); // generated folder only
 fs.cpSync(path.join(root, 'static'), OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
 // data: facts about the page for search engines (schema.org), not shown to visitors.
-function page(url, title, description, main, data) {
+function page(url, title, description, main, data, type = 'website') {
   if (!url.endsWith('.html')) urls.push(url);
   const full = title ? `${title} | ${site.name}` : `${site.name} | Face anti-spoofing, deepfakes and document forgery`;
-  const nav = [['/philosophy/', 'Philosophy'], ['/research/', 'Research'], ['/datasets/', 'Datasets'], ['/totems/', 'Totems'], ['/community/', 'Community']];
+  const nav = [['/philosophy/', 'Philosophy'], ['/research/', 'Research'], ['/datasets/', 'Datasets'], ['/totems/', 'Totems'], ['/blog/', 'Blog'], ['/community/', 'Community']];
   const file = url.endsWith('.html') ? path.join(OUT, url) : path.join(OUT, url, 'index.html');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(full)}</title><meta name="description" content="${esc(description)}">
-<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${site.name}">
+<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="${type}"><meta property="og:site_name" content="${site.name}">
 ${url === '/404.html' ? '<meta name="robots" content="noindex">' : base ? `<meta property="og:image" content="${base}/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${site.name}: a spinning top under an upside-down city"><meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="${base}${url}"><link rel="canonical" href="${base}${url}">` : ''}
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#222225">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">${base ? `<link rel="alternate" type="application/atom+xml" title="${site.name} blog" href="/feed.xml">` : ''}<meta name="theme-color" content="#222225">
 <link rel="preload" href="/host-grotesk.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css">${data && base ? `
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body><a class="skip" href="#main">Skip to content</a>
@@ -45,6 +47,7 @@ const pages = [
   ...topics.map(t => ({ url: `/research/${t.slug}/`, title: t.title, q: t.question, colour: t.colour, cover: t.cover })),
   { url: '/datasets/', title: 'Datasets', q: 'What do models learn from?', colour: 'coal', pic: 'phones' },
   { url: '/totems/', title: 'Totems', q: 'Which models can tell?', colour: 'mist', cover: 'eye' },
+  { url: '/blog/', title: 'Blog', q: 'What did we learn today?', colour: 'coal', pic: 'scores' },
   { url: '/community/', title: 'Community', q: 'Come and take part.', colour: 'paper', pic: 'team' },
 ];
 const sets = groups.map(g => ({ url: `/datasets/${g.slug}/`, title: g.title, colour: g.colour }));
@@ -140,6 +143,35 @@ ${steps(d.url, beside(mates[i - 1]), beside(mates[i + 1]))}`, [trail(['Datasets'
     { '@type': 'Dataset', name: d.name, description: `${about} Known for: ${d.known}`, url: base + d.url, sameAs: d.link, datePublished: String(d.year), keywords: [d.g.short, ...d.kinds.map(k => kinds[k][0])], ...(/colleagues/.test(d.by) ? {} : { creator: { '@type': 'Organization', name: d.by } }), includedInDataCatalog: { '@type': 'DataCatalog', name: `${site.name} datasets`, url: `${base}/datasets/` } }]);
 }
 
+// Blog: the newest post on top, then a searchable list, and a page for each post. All of it is made from posts/*.md.
+const pic = (p, named = true) => `<div class="pic"${named ? ` style="view-transition-name:b-${p.slug}"` : ''}>${art[p.art](C[p.colour]).replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ')}</div>`;
+const byline = p => `<p class="by">${p.label} · <time datetime="${p.date}">${p.day}</time> · ${p.minutes} min read</p>`;
+const postCard = (p, named) => `<li class="card" data-name="${esc(p.title)}" data-year="${p.date.replaceAll('-', '')}" data-kinds="${p.topic}" data-search="${esc([p.title, p.label, p.summary, p.day, ...p.datasets, p.plain.replace(/\s+/g, ' ')].join(' '))}">${pic(p, named)}<div><h3><a href="${p.url}">${esc(p.title)}</a></h3><p>${p.label}</p><p>${p.day}</p></div></li>`;
+{ const lead = 'Papers, datasets, ideas and news about telling real from fake, in plain language.', top = posts[0], used = Object.keys(kindsOfPost).filter(k => posts.some(p => p.topic === k));
+  page('/blog/', 'Blog', `${lead} By ${site.name}.`, `
+${title('/blog/', 'Blog', lead)}
+${top ? `<section class="latest"><a href="${top.url}" tabindex="-1" aria-hidden="true">${pic(top)}</a><div>${byline(top)}<h2><a href="${top.url}">${esc(top.title)}</a></h2><p class="lead">${esc(top.summary)}</p><a class="button" href="${top.url}">Read the post</a></div></section>` : '<section class="band"><p>The first post is on its way.</p></section>'}
+${posts.length > 1 ? `<section class="catalogue raise" data-noun="post" aria-label="All posts"><div class="tools"><h2>All posts</h2>
+<form role="search" hidden><input type="search" name="q" placeholder="Search posts" aria-label="Search posts" autocomplete="off"><select name="kind" aria-label="Kind of post"><option value="">Every kind</option>${used.map(k => `<option value="${k}">${kindsOfPost[k][0]}</option>`).join('')}</select><select name="sort" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">A to Z</option></select></form></div>
+<ul class="cards">${posts.map(p => postCard(p, p !== top)).join('')}</ul>
+<div class="none" hidden><h2>Nothing matches</h2><p>Try a shorter word or another kind.</p><button type="button">Clear search</button></div>
+<div class="foot"><p class="count" role="status" hidden></p><div class="pager" hidden><button type="button">Previous</button><span></span><button type="button">Next</button></div></div></section><script src="/catalogue.js" type="module"></script>` : ''}
+${steps('/blog/')}`, [{ '@type': 'Blog', name: `${site.name} blog`, description: lead, url: `${base}/blog/`, publisher: org, blogPost: posts.slice(0, 20).map(p => ({ '@type': 'BlogPosting', headline: p.title, url: base + p.url, datePublished: p.date })) }]); }
+
+for (const [i, p] of posts.entries()) {
+  const beside = x => x ? { url: x.url, title: esc(x.title), colour: x.colour, pic: x.art } : { url: '/blog/', title: 'All posts', colour: 'coal', pic: 'scores' };
+  const about = p.datasets.map(id => all.find(d => d.id === id)).slice(0, 4), more = posts.filter(x => x !== p && x.topic === p.topic).slice(0, 4);
+  page(p.url, p.title, p.summary, `
+<nav class="crumbs ${p.colour}" aria-label="You are here"><a href="/blog/">Blog</a><a href="/blog/?kind=${p.topic}">${p.label}</a></nav>
+<article class="post"><div class="cover ${p.colour}"><div><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p><p>${site.name} · <time datetime="${p.date}">${p.day}</time> · ${p.minutes} min read</p></div>${pic(p)}</div>
+<div class="sheet"><nav class="contents" aria-label="In this post"><h2>In this post</h2><ol>${[...p.contents, ['sources', 'Sources']].map(([id, h]) => `<li><a href="#${id}">${h}</a></li>`).join('')}</ol></nav>
+<div class="prose"><section class="short" aria-label="In short"><h2>In short</h2><ul>${p.short.map(s => `<li>${s}</li>`).join('')}</ul></section>
+${p.html}<section class="sources"><h2 id="sources">Sources</h2>${p.sources}</section></div></div></article><script src="/read.js" type="module"></script>
+${about.length ? `<section class="band raise"><h2>Datasets in this post</h2><ul class="cards">${about.map(card).join('')}</ul></section>` : ''}
+${more.length ? `<section class="band${about.length ? '' : ' raise'}" style="padding-top:clamp(1.75rem,3.2vw,2.75rem)"><h2>More like this</h2><ul class="cards">${more.map(p => postCard(p, true)).join('')}</ul></section>` : ''}
+${steps(p.url, beside(posts[i + 1]), posts[i - 1] ? beside(posts[i - 1]) : pages.find(x => x.url === '/community/'))}`, [trail(['Blog', '/blog/'], [p.title, p.url]), { '@type': 'BlogPosting', headline: p.title, description: p.summary, datePublished: p.date, url: base + p.url, mainEntityOfPage: base + p.url, image: `${base}/preview.png`, author: org, publisher: org, wordCount: p.words, articleSection: p.label }], 'article');
+}
+
 page('/totems/', 'Totems', 'The kinds of model used to tell real from fake, what each one reads, and where each one fails.', `
 ${title('/totems/', 'Totems', 'Our totems are models. Each kind notices something different, and each has a blind spot.')}
 <section class="band"><ul class="cells five">${totems.map(t => `<li>${art[t.icon](C.mist)}<h3>${t.name}</h3><p>${t.type}</p><dl><dt>Reads</dt><dd>${t.reads}</dd><dt>Good at</dt><dd>${t.good}</dd><dt>Blind spot</dt><dd>${t.blind}</dd></dl></li>`).join('')}</ul></section>
@@ -170,9 +202,10 @@ page('/404.html', 'Page not found', 'Page not found.', `<section class="title co
 
 if (base) {
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+  fs.writeFileSync(path.join(OUT, 'feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>${site.name} blog</title><id>${base}/blog/</id><link href="${base}/blog/"/><link rel="self" href="${base}/feed.xml"/><updated>${posts[0]?.date ?? '2026-12-29'}T00:00:00Z</updated><author><name>${site.name}</name></author>${posts.slice(0, 30).map(p => `\n<entry><title>${esc(p.title)}</title><id>${base}${p.url}</id><link href="${base}${p.url}"/><updated>${p.date}T00:00:00Z</updated><summary>${esc(p.summary)}</summary></entry>`).join('')}\n</feed>\n`);
   fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`);
 }
 // Every internal link must lead to a page or file that exists.
-for (const f of fs.readdirSync(OUT, { recursive: true }).filter(f => f.endsWith('.html'))) for (const [, h] of fs.readFileSync(path.join(OUT, f), 'utf8').matchAll(/(?:href|src)="(\/[^"#]*)["#]/g))
+for (const f of fs.readdirSync(OUT, { recursive: true }).filter(f => f.endsWith('.html'))) for (const [, h] of fs.readFileSync(path.join(OUT, f), 'utf8').matchAll(/(?:href|src)="(\/[^"#?]*)["#?]/g))
   if (!fs.existsSync(path.join(OUT, h.endsWith('/') ? `${h}index.html` : h))) throw new Error(`${f}: broken link ${h}`);
 console.log(`Built ${urls.length} pages. Address: ${base || 'not set (site.account in site.mjs)'}`);
