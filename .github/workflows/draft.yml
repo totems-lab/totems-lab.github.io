@@ -1,0 +1,29 @@
+# A new branch blog/... with one post becomes a pull request, for the founder to read and merge.
+# The first line of the commit is the title. The rest of the commit message is the description.
+name: Draft
+on:
+  push: { branches: ['blog/**'] }
+permissions: { contents: read, pull-requests: write }
+jobs:
+  open:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Only posts have changed
+        run: |
+          if git diff --name-only origin/main...HEAD | grep -vE '^posts/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+\.md$'; then echo 'A draft may only change files in posts/.'; exit 1; fi
+      - name: Commit messages have no co-author or tool lines
+        run: |
+          if git log --format='%an %ae %cn %ce%n%B' origin/main..HEAD | grep -iE 'co-authored-by|generated (with|by)|claude|anthropic'; then echo 'Remove these lines from the commits.'; exit 1; fi
+      - run: node build.mjs
+      - name: Open the pull request
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if [ "$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq length)" != 0 ]; then echo 'Already open.'; exit 0; fi
+          first=$(git rev-list --reverse origin/main..HEAD | head -1)
+          git log -1 --format=%b "$first" > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$GITHUB_REF_NAME" --title "$(git log -1 --format=%s "$first")" --body-file "$RUNNER_TEMP/body.md"
